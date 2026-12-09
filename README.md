@@ -8,9 +8,14 @@
 
 <p align="center">
   Stuttering pattern detection from speech, with a small web app around it.<br>
-  <a href="https://janawalid.github.io/evenly/"><b>Live demo</b></a> (sample data)
-  &nbsp;·&nbsp; <a href="#results">Results</a>
+  <a href="https://janawalid.github.io/evenly/"><a href="#results">Results</a>
   &nbsp;·&nbsp; <a href="#run-it">Run it locally</a>
+</p>
+
+<p align="center">
+  <a href="https://janawalid.github.io/evenly/">
+    <img src="https://img.shields.io/badge/Try%20the%20live%20demo-1b5fae?style=for-the-badge" alt="Try the live demo">
+  </a>
 </p>
 
 <p align="center">
@@ -25,6 +30,7 @@
     <img src="docs/landing.png" alt="Evenly landing page" width="760">
   </a>
 </p>
+<p align="center"><sub>Click the screenshot to open the live demo (sample data).</sub></p>
 
 
 Evenly takes a recording of someone talking, cuts it into 3-second pieces and labels each piece as fluent or as one of five stuttering types: block, prolongation, sound repetition, word repetition and interjection. The report shows where in the recording each pattern appears, how often, and which moments are worth reviewing with a speech therapist.
