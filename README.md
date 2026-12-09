@@ -1,36 +1,101 @@
-# Evenly: run the website with the real model
+# Evenly
 
-## 1. Get the model files from Kaggle
-From the WavLM notebook (v2.0) Output tab download:
-  wavlm_head_42.pt, wavlm_head_43.pt, wavlm_head_44.pt, wavlm_norm.npz
-From the Whisper-small notebook (v6.0) Output tab download:
-  whisper_head_42.pt, whisper_head_43.pt, whisper_head_44.pt, whisper_norm.npz
-Put all eight in `backend/models/`. (Not whisper_emb.npy, it is not needed.)
-The server uses 0.6 x Whisper + 0.4 x WavLM, the ensemble chosen on validation. With only the WavLM files it runs WavLM alone.
+Stuttering pattern detection from speech, with a small web app around it.
 
-## 2. Install (once)
-  cd backend
-  python -m venv .venv
-  .venv\Scripts\activate          (Windows)      or      source .venv/bin/activate   (Mac/Linux)
-  pip install -r requirements.txt
+![Session report](docs/report.png)
 
-## 3. Run
-  uvicorn app:app --port 8000
-The first start downloads WavLM and Whisper-small (about 1 GB in total) and needs Internet. Wait for "model ready".
+Evenly takes a recording of someone talking, cuts it into 3-second pieces and labels each piece as fluent or as one of five stuttering types: block, prolongation, sound repetition, word repetition and interjection. The report shows where in the recording each pattern appears, how often, and which moments are worth reviewing with a speech therapist.
 
-## 4. Open
-  http://localhost:8000
-This address also lets the browser use your microphone.
+It started as a deep learning course project. It is a demo, not a medical device, and it does not diagnose anything.
 
-## Test without the model
-  Windows (cmd):   set STUB=1 && uvicorn app:app --port 8000
-  Mac/Linux:       STUB=1 uvicorn app:app --port 8000
-The website then gets random probabilities from the server. Use it to check the website only.
+## Results
 
-## What is where
-  index.html      the website (works alone with mock data, or with the backend)
-  backend/app.py  loads WavLM and the three heads, cuts audio into 3 s windows, returns probabilities
+All models use the same split of SEP-28k, grouped by podcast episode so that no episode appears in two sets. The metric is macro-F1, the average of the six per-class F1 scores, because about half of the clips are fluent and plain accuracy would hide failures on the rare classes. Single models are the mean of three seeds (42, 43, 44) with the standard deviation.
 
-## Speed
-Each 3-second window goes through both models. On a CPU this is slow, roughly 2 seconds per window in a rough test
-(so about 3 to 4 minutes for a 5-minute recording). A GPU makes it much faster.
+| Model | Validation | Test |
+|---|---|---|
+| MFCC statistics + SVM | 0.298 | 0.309 |
+| MFCC statistics + gradient boosting | 0.269 ± 0.008 | 0.293 ± 0.003 |
+| MFCC statistics + random forest | 0.127 | 0.128 |
+| StutterCNN (built from scratch) | 0.400 ± 0.005 | 0.412 ± 0.008 |
+| StutterCNN with noise filter | 0.407 ± 0.002 | 0.416 ± 0.014 |
+| Frozen WavLM + small classifier | 0.577 ± 0.004 | 0.581 ± 0.005 |
+| Frozen Whisper-small encoder + classifier | 0.618 ± 0.004 | TBD |
+| Frozen Whisper-medium encoder + classifier | 0.626 ± 0.003 | not run |
+| **WavLM + Whisper-small ensemble (used by the app)** | **0.641** | **TBD** |
+
+The ensemble weight (0.6 on Whisper) was chosen on validation, so 0.641 is slightly optimistic. The test set is scored once, at the end.
+
+### What I tried that did not help
+
+- **Noise filtering.** Spectral gating at strength 0.5 changed the CNN's score by less than the spread between seeds.
+- **SpecAugment** on the CNN gave +0.008 on a single run, below the threshold I had set in advance.
+- **Rebalancing.** Cutting the fluent class to the size of the largest other class, with and without augmenting the rare classes, scored 0.563 and 0.572 against 0.577 for plain class weights.
+- **Ensembling the CNN with WavLM** gave nothing over WavLM alone.
+- **Whisper-medium** was +0.008 over Whisper-small, below my 0.01 margin, and much slower, so I kept small.
+
+What did help: swapping BatchNorm for GroupNorm (steadier validation scores), a lower learning rate with more patience, and moving from a CNN trained from scratch to pretrained speech models.
+
+## How it works
+
+![Architecture](docs/architecture.png)
+
+1. The browser records or loads audio and converts it to 16 kHz mono WAV.
+2. The server cuts it into 3-second windows, the clip length the models were trained on.
+3. Each window goes through a frozen WavLM and a frozen Whisper-small encoder. For every hidden layer, the mean and standard deviation over time are kept.
+4. A small classifier head (learned layer weights, one hidden layer) turns those features into six probabilities. Three heads per model, trained with different seeds, are averaged.
+5. The two models' probabilities are mixed, 0.6 Whisper and 0.4 WavLM, and the page builds the timeline from them.
+
+The CNN is a separate experiment, not part of the app: four convolution blocks (32, 64, 128, 256 channels) with GroupNorm, global average pooling, 389,862 parameters, trained on 64 × 301 log-mel spectrograms.
+
+## Screens
+
+| | |
+|---|---|
+| ![Landing page](docs/landing.png) | ![Recording](docs/record.png) |
+| ![Past sessions](docs/history.png) | |
+
+## Run it
+
+You need Python 3.10 to 3.12 and about 1 GB of free disk space for the model downloads.
+
+```
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS or Linux
+pip install -r requirements.txt
+uvicorn app:app --port 8000
+```
+
+Open http://localhost:8000. The first start downloads WavLM and Whisper-small from Hugging Face. Browsers only allow microphone access on localhost or https, so use that address, not the HTML file.
+
+The trained classifier heads are in `backend/models/`. Without the server, `index.html` opens in demo mode with sample data, which is clearly marked on the page.
+
+On a CPU, analysis takes roughly 2 seconds per 3-second window, so a 5-minute recording takes several minutes. A GPU is much faster. `STUB=1 uvicorn app:app` runs the server with random probabilities for testing the interface only.
+
+## Repository layout
+
+```
+index.html              the web app (plain HTML, CSS and JavaScript)
+backend/app.py          FastAPI server: windowing, embeddings, classifier heads, ensemble
+backend/models/         trained heads and normalisation statistics (a few MB)
+docs/                   screenshots and the architecture figure
+```
+
+## Limitations
+
+- The model reads 3 seconds at a time and gives each piece one label, so two stuttering types in one piece show up as one.
+- It was trained on podcast speech from SEP-28k, with clips marked as music or no speech removed. A different microphone or room can raise the number of flagged pieces.
+- The split separates episodes, not speakers, so scores for people it has never heard are probably lower.
+- Block is the hardest class: about 0.37 F1 on validation.
+- Clips with ties between stuttering types, 11.8% of the data, were dropped, which makes the task easier than real speech.
+- Three seeds and one split give a rough picture, not a significance test.
+
+## Data and references
+
+- Lea, C. et al. 2021. SEP-28k: A Dataset for Stuttering Event Detection from Podcasts with People Who Stutter.
+- Chen, S. et al. 2022. WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing.
+- Radford, A. et al. 2022. Robust Speech Recognition via Large-Scale Weak Supervision (Whisper).
+
+The dataset's audio is not included in this repository. Check the SEP-28k license before using it.

@@ -168,7 +168,7 @@ audio{width:100%;margin:14px 0}
 </style>
 </head>
 <body>
-<div class="notice">Course project demo. Evenly is not a medical device and does not diagnose stuttering.</div>
+<div class="notice" id="notice">Course project demo. Evenly is not a medical device and does not diagnose stuttering.</div>
 <div id="app"></div>
 <div id="tip" class="tip" hidden></div>
 
@@ -509,7 +509,7 @@ function route(){
 }
 addEventListener("hashchange",route);
 // use the real backend when it is running, otherwise fall back to mock data
-fetch(CONFIG.API_URL.replace("analyze","health")).then(r=>r.json()).then(h=>{ CONFIG.USE_MOCK = false; }).catch(()=>{ CONFIG.USE_MOCK = true; }).finally(route);
+fetch(CONFIG.API_URL.replace("analyze","health")).then(r=>r.json()).then(h=>{ CONFIG.USE_MOCK = false; }).catch(()=>{ CONFIG.USE_MOCK = true; }).finally(()=>{ if(CONFIG.USE_MOCK){ const n=document.getElementById("notice"); if(n) n.textContent="Demo mode: the results on this page are sample data. Run the backend to analyse real speech. Not a medical device."; } route(); });
 </script>
 </body>
 </html>
