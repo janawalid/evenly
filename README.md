@@ -24,7 +24,7 @@
     <img src="docs/landing.png" alt="Evenly landing page" width="760">
   </a>
 </p>
-![Session report](docs/report.png)
+
 
 Evenly takes a recording of someone talking, cuts it into 3-second pieces and labels each piece as fluent or as one of five stuttering types: block, prolongation, sound repetition, word repetition and interjection. The report shows where in the recording each pattern appears, how often, and which moments are worth reviewing with a speech therapist.
 
