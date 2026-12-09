@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/python-3.10--3.12-blue" alt="Python 3.10 to 3.12">
   <img src="https://img.shields.io/badge/PyTorch-WavLM%20%2B%20Whisper-ee4c2c" alt="PyTorch, WavLM and Whisper">
   <img src="https://img.shields.io/badge/FastAPI-backend-009688" alt="FastAPI">
+  <img src="https://img.shields.io/badge/test%20macro--F1-0.635-1b5fae" alt="Test macro-F1 0.635">
 </p>
 
 <p align="center">
@@ -42,11 +43,24 @@ All models use the same split of SEP-28k, grouped by podcast episode so that no 
 | StutterCNN (built from scratch) | 0.400 ± 0.005 | 0.412 ± 0.008 |
 | StutterCNN with noise filter | 0.407 ± 0.002 | 0.416 ± 0.014 |
 | Frozen WavLM + small classifier | 0.577 ± 0.004 | 0.581 ± 0.005 |
-| Frozen Whisper-small encoder + classifier | 0.618 ± 0.004 | TBD |
+| Frozen Whisper-small encoder + classifier | 0.618 ± 0.004 | 0.602 ± 0.005 |
 | Frozen Whisper-medium encoder + classifier | 0.626 ± 0.003 | not run |
-| **WavLM + Whisper-small ensemble (used by the app)** | **0.641** | **TBD** |
+| **WavLM + Whisper-small ensemble (used by the app)** | **0.641** | **0.635** |
 
-The ensemble weight (0.6 on Whisper) was chosen on validation, so 0.641 is slightly optimistic. The test set is scored once, at the end.
+The ensemble weight (0.6 on Whisper) was chosen on validation. The test set was then scored once with that weight fixed: macro-F1 0.635, accuracy 0.728. The close match with the validation score (0.641) suggests the selection did not inflate the result much. The ensemble beats both of its parts on the test set (3-seed averages: Whisper-small 0.610, WavLM 0.590).
+
+Per class on the test set (4,307 clips):
+
+| Class | Precision | Recall | F1 | Clips |
+|---|---|---|---|---|
+| Fluent | 0.841 | 0.802 | 0.821 | 2,176 |
+| Interjection | 0.824 | 0.793 | 0.808 | 845 |
+| Word repetition | 0.672 | 0.749 | 0.709 | 331 |
+| Prolongation | 0.562 | 0.595 | 0.578 | 311 |
+| Sound repetition | 0.532 | 0.564 | 0.548 | 250 |
+| Block | 0.322 | 0.371 | 0.344 | 394 |
+
+Blocks are the hard case: a silent tense pause looks a lot like fluent speech, and 127 of the 394 test blocks were labelled fluent.
 
 ### What I tried that did not help
 
@@ -56,7 +70,7 @@ The ensemble weight (0.6 on Whisper) was chosen on validation, so 0.641 is sligh
 - **Ensembling the CNN with WavLM** gave nothing over WavLM alone.
 - **Whisper-medium** was +0.008 over Whisper-small, below my 0.01 margin, and much slower, so I kept small.
 
-What did help: swapping BatchNorm for GroupNorm (steadier validation scores), a lower learning rate with more patience, and moving from a CNN trained from scratch to pretrained speech models.
+What did help: swapping BatchNorm for GroupNorm (steadier validation scores), a lower learning rate with more patience, moving from a CNN trained from scratch to pretrained speech models, and averaging WavLM with Whisper.
 
 ## How it works
 
@@ -102,7 +116,7 @@ On a CPU, analysis takes roughly 2 seconds per 3-second window, so a 5-minute re
 index.html              the web app (plain HTML, CSS and JavaScript)
 backend/app.py          FastAPI server: windowing, embeddings, classifier heads, ensemble
 backend/models/         trained heads and normalisation statistics (a few MB)
-docs/                   screenshots and the architecture figure
+docs/                   screenshots, logo and the architecture figure
 ```
 
 ## Limitations
@@ -110,7 +124,7 @@ docs/                   screenshots and the architecture figure
 - The model reads 3 seconds at a time and gives each piece one label, so two stuttering types in one piece show up as one.
 - It was trained on podcast speech from SEP-28k, with clips marked as music or no speech removed. A different microphone or room can raise the number of flagged pieces.
 - The split separates episodes, not speakers, so scores for people it has never heard are probably lower.
-- Block is the hardest class: about 0.37 F1 on validation.
+- Block is the hardest class: about 0.34 F1 on the test set.
 - Clips with ties between stuttering types, 11.8% of the data, were dropped, which makes the task easier than real speech.
 - Three seeds and one split give a rough picture, not a significance test.
 
