@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evenly: understand your stuttering patterns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0e3b4c; --ink-2:#456372; --brand:#0f4c66; --brand-dark:#0a3a4f;
+  --mint:#e9f2d2; --mint-2:#f4f9e8; --peach:#fdf1e7; --paper:#fff; --line:#dbe5df; --bubble:#dcebaa;
+  --block:#1b5e7b; --prolong:#e0a93b; --soundrep:#d9705b; --wordrep:#7a66b0; --interj:#3e9c8f; --fluent:#dce8cf;
+  --serif:"Newsreader",Georgia,"Times New Roman",serif; --sans:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r-lg:20px; --r-md:12px; --r-sm:8px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--paper);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:300;line-height:1.12;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(2.5rem,6vw,4.1rem)} h2{font-size:clamp(1.9rem,3.6vw,2.7rem)} h3{font-size:1.45rem;font-weight:400}
+p{margin:0}
+a{color:var(--brand)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #2f8fb5;outline-offset:3px;border-radius:6px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.muted{color:var(--ink-2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* top bar + header */
+.notice{background:var(--brand);color:#e8f3f7;font-size:.88rem;text-align:center;padding:8px 16px}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--serif);font-size:1.9rem;font-weight:400}
+.nav{display:flex;align-items:center;gap:26px}
+.nav a.link{color:var(--ink-2);text-decoration:none;font-size:.97rem}
+.nav a.link:hover{color:var(--ink);text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:13px 26px;font-weight:500;text-decoration:none;background:var(--brand);color:#fff;transition:background .15s}
+.btn:hover{background:var(--brand-dark)}
+.btn.ghost{background:transparent;color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand)}
+.btn.ghost:hover{background:rgba(15,76,102,.07)}
+.btn.small{padding:8px 16px;font-size:.92rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* landing */
+.hero{background:linear-gradient(180deg,var(--mint) 0%,var(--mint-2) 55%,#fff 100%)}
+.hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center;padding:34px 0 90px}
+.hero p.lead{font-size:1.25rem;max-width:30ch;margin:22px 0 30px;color:var(--ink-2)}
+.hero .actions{display:flex;gap:14px;flex-wrap:wrap}
+.scene{position:relative;background:#cfe3ec;border-radius:var(--r-lg);padding:26px 18px 22px;box-shadow:0 1px 0 rgba(14,59,76,.06)}
+.scene svg{width:100%;height:auto;display:block}
+.bar{transform-origin:center;transform-box:fill-box;animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{transform:scaleY(.05);opacity:0}to{transform:scaleY(1);opacity:1}}
+.bubble{position:absolute;background:var(--bubble);border-radius:18px;padding:10px 16px;font-family:var(--serif);font-style:italic;font-size:1.12rem;line-height:1.25;box-shadow:0 1px 0 rgba(14,59,76,.12);max-width:190px}
+.bubble::after{content:"";position:absolute;left:30px;bottom:-9px;border:9px solid transparent;border-top-color:var(--bubble);border-bottom:0}
+.b1{left:34%;top:-26px;opacity:0;animation:pop .5s 1.5s cubic-bezier(.2,.9,.3,1.2) forwards}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+
+.section{padding:90px 0}
+.section h2{text-align:center;margin-bottom:46px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:30px 28px 32px}
+.card svg{width:84px;height:84px;margin-bottom:14px}
+.card h3{margin-bottom:10px;color:var(--brand)}
+.card p{color:var(--ink-2);font-size:.98rem}
+.expect{background:var(--peach)}
+.expect-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.expect h2{text-align:left;margin-bottom:22px}
+details{border-top:1px solid #ecd9c8;padding:14px 4px}
+details:last-of-type{border-bottom:1px solid #ecd9c8}
+summary{cursor:pointer;font-weight:500;list-style:none;display:flex;align-items:center;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary .dot{width:12px;height:12px;border-radius:50%;flex:none}
+summary::after{content:"+";margin-left:auto;font-size:1.3rem;color:var(--ink-2)}
+details[open] summary::after{content:"\2212"}
+details p{margin:8px 0 4px 24px;color:var(--ink-2);font-size:.97rem}
+.preview{background:#fff;border-radius:var(--r-lg);padding:24px;box-shadow:0 10px 30px rgba(120,80,40,.1)}
+.preview .bubble{position:relative;display:inline-block;margin-bottom:22px;max-width:none}
+.preview .bubble::after{left:26px}
+.honest{max-width:700px;margin:0 auto;text-align:center}
+.honest h2{margin-bottom:20px}
+.honest p{color:var(--ink-2);margin-top:12px}
+.foot{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--ink-2);font-size:.9rem}
+
+/* app screens */
+.page{padding:30px 0 90px;min-height:70vh}
+.page-top{background:linear-gradient(180deg,var(--mint) 0%,#fff 100%)}
+.page h1{font-size:clamp(2rem,4.4vw,3rem);margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1.1fr;gap:28px;margin-top:34px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:28px}
+.panel h3{margin-bottom:10px}
+.prompt{font-family:var(--serif);font-size:1.7rem;font-weight:300;line-height:1.25;margin:14px 0 18px}
+.tips{margin:18px 0 0;padding-left:20px;color:var(--ink-2);font-size:.96rem}
+.tips li{margin:6px 0}
+.rec{text-align:center}
+.wave{width:100%;height:110px;display:block;border-radius:var(--r-md);background:var(--mint-2)}
+.timer{font-family:var(--serif);font-size:2.6rem;font-weight:300;margin:18px 0 2px;font-variant-numeric:tabular-nums}
+.target{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px auto 22px;max-width:360px}
+.target i{display:block;height:100%;width:0;background:var(--interj);transition:width .25s linear}
+.recbtn{width:84px;height:84px;border-radius:50%;border:0;background:var(--brand);color:#fff;display:inline-grid;place-items:center;box-shadow:0 0 0 8px rgba(15,76,102,.12);transition:transform .15s}
+.recbtn:hover{transform:scale(1.04)}
+.recbtn .ico{width:26px;height:26px;background:#fff;border-radius:50%}
+.recbtn.on{background:#b3412e;box-shadow:0 0 0 8px rgba(179,65,46,.15)}
+.recbtn.on .ico{border-radius:5px;width:24px;height:24px}
+.consent{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:.93rem;color:var(--ink-2);margin:0 auto 22px;max-width:420px}
+.consent input{margin-top:5px;width:18px;height:18px;accent-color:var(--brand)}
+.alt{margin-top:22px;font-size:.93rem;color:var(--ink-2)}
+.alt button{background:none;border:0;padding:0;color:var(--brand);text-decoration:underline}
+.err{background:#fdecea;color:#7a2a1e;border-radius:var(--r-sm);padding:10px 14px;margin:0 auto 16px;max-width:420px;font-size:.93rem;text-align:left}
+audio{width:100%;margin:14px 0}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+.center{text-align:center;max-width:540px;margin:60px auto}
+.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:26px 0 12px}
+.progress i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .2s}
+
+/* results */
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:30px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 24px}
+.stat b{display:block;font-family:var(--serif);font-weight:300;font-size:2.1rem;line-height:1.1;margin:4px 0}
+.stat span{font-size:.93rem;color:var(--ink-2)}
+.timeline{display:flex;gap:2px;height:58px;align-items:stretch;margin-top:18px}
+.seg{flex:1 1 0;border:0;padding:0;border-radius:3px;min-width:0;position:relative}
+.seg:hover,.seg:focus-visible{transform:scaleY(1.12)}
+.seg.low{opacity:.5}
+.axis{display:flex;justify-content:space-between;font-size:.82rem;color:var(--ink-2);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:20px;font-size:.93rem}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.tip{position:fixed;z-index:20;background:var(--ink);color:#fff;padding:8px 12px;border-radius:8px;font-size:.88rem;pointer-events:none;transform:translate(-50%,-120%);white-space:nowrap}
+.bars{display:grid;gap:14px;margin-top:20px}
+.brow{display:grid;grid-template-columns:130px 1fr 80px;gap:14px;align-items:center;font-size:.96rem}
+.btrack{height:12px;background:#eef3ef;border-radius:99px;overflow:hidden}
+.btrack i{display:block;height:100%;border-radius:99px}
+.moments{list-style:none;margin:16px 0 0;padding:0}
+.moments li{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.moments li:first-child{border-top:0}
+.chip{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;font-size:.88rem;padding:4px 12px;border-radius:99px;background:#f1f5f2}
+.chip i{width:10px;height:10px;border-radius:50%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px;align-items:start}
+.practice{background:var(--peach);border-radius:var(--r-lg);padding:26px 28px}
+.practice h3{margin-bottom:8px}
+.practice p{color:#5b4a3d;font-size:.96rem;margin-top:8px}
+.share{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.share input{flex:1;min-width:220px;border:1.5px solid var(--line);border-radius:999px;padding:12px 18px;font:inherit}
+.small-print{font-size:.86rem;color:var(--ink-2);margin-top:26px;max-width:70ch}
+.demo-flag{display:inline-block;background:var(--bubble);border-radius:99px;padding:3px 14px;font-size:.88rem;margin-bottom:14px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;z-index:30;font-size:.95rem}
+.sess{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.sess:first-child{border-top:0}
+
+@media (max-width:860px){
+  .hero-grid,.two,.expect-grid,.grid2{grid-template-columns:1fr}
+  .cards,.summary{grid-template-columns:1fr}
+  .hero-grid{padding-bottom:60px}
+  .nav a.link{display:none}
+  .brow{grid-template-columns:1fr auto;gap:6px 14px}
+  .brow .btrack{grid-column:1/-1;order:3}
+  .timeline{gap:1px}
+  .seg{border-radius:1.5px}
+  .scene{margin-top:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  .bar,.b1{animation:none;opacity:1}
+  html{scroll-behavior:auto}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="notice">Course project demo. Evenly is not a medical device and does not diagnose stuttering.</div>
+<div id="app"></div>
+<div id="tip" class="tip" hidden></div>
+
+<script>
+/* =========================================================
+   CONFIG: switch to the real backend when it exists.
+   Backend contract (POST multipart "audio" to API_URL):
+   -> { "duration_s": 300.4,
+        "windows": [ { "start": 0.0, "probs": [p_Block, p_Fluent, p_Interjection,
+                                                p_Prolongation, p_SoundRep, p_WordRep] }, ... ] }
+   One window = one 3-second piece. Probabilities are the model's softmax outputs,
+   in the same class order the notebooks use.
+   ========================================================= */
+const CONFIG = { USE_MOCK: true,  /* set automatically from /api/health */ API_URL: "/api/analyze", WINDOW_S: 3, TARGET_S: 300 };
+
+const TYPES = [
+  { key:"Block",        label:"Block",              color:"var(--block)",    hex:"#1b5e7b",
+    what:"The sound gets stuck. There is a tense pause where the word should start, sometimes with no sound at all.",
+    tips:["Try an easy onset: start the word with a soft, slightly breathy sound.","Pause, breathe out gently, then begin again instead of pushing through.","Ask your therapist about “pull-outs”, where you ease out of a block rather than forcing it."] },
+  { key:"Fluent",       label:"Fluent",             color:"var(--fluent)",   hex:"#dce8cf", what:"", tips:[] },
+  { key:"Interjection", label:"Interjection",       color:"var(--interj)",   hex:"#3e9c8f",
+    what:"Filler sounds or words, like “um”, “uh” or “you know”, added before or during speech.",
+    tips:["Replace a filler with a short, quiet pause. Pauses sound more natural than they feel.","Plan the first few words of a sentence, then speak at a steady pace.","Notice when fillers appear most (starting a topic, answering a question)."] },
+  { key:"Prolongation", label:"Prolongation",       color:"var(--prolong)",  hex:"#e0a93b",
+    what:"A sound is stretched longer than normal, for example “ssssummer”.",
+    tips:["Slow your overall pace slightly and let the sound move into the next one.","Use light contact: touch lips and tongue gently on the first sound.","Practise gliding from one word into the next as if they were connected."] },
+  { key:"SoundRep",     label:"Sound repetition",   color:"var(--soundrep)", hex:"#d9705b",
+    what:"A sound or syllable is repeated, like “b-b-ball” or “we-we-went”.",
+    tips:["Slow down and stretch the first sound gently instead of repeating it.","Try “cancellation”: after the moment, pause, then say the word again calmly.","Breathe out before you start the sentence."] },
+  { key:"WordRep",      label:"Word repetition",    color:"var(--wordrep)",  hex:"#7a66b0",
+    what:"A whole word or short phrase is repeated, like “I I I want”.",
+    tips:["Think in short phrases and pause between them.","Take a breath before a longer sentence, so you are not racing to finish it.","Record yourself reading aloud slowly and compare it with how you usually talk."] }
+];
+const IDX = Object.fromEntries(TYPES.map((t,i)=>[t.key,i]));
+const FLUENT = IDX.Fluent;
+
+/* ---------- state ---------- */
+const S = { route:"", blob:null, url:null, duration:0, result:null, isExample:false,
+            sessions: load("evenly.sessions", null) };
+if(!S.sessions){
+  S.sessions = [
+    {date:"Oct 28", flagged:27, n:98}, {date:"Nov 4", flagged:24, n:100}, {date:"Nov 12", flagged:21, n:99},
+    {date:"Nov 25", flagged:19, n:100}, {date:"Dec 2", flagged:17, n:101}
+  ];
+}
+function load(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const fmt = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),3200); }
+function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return((t^t>>>14)>>>0)/4294967296; }; }
+
+/* ---------- mock analysis (replace with the real model call) ---------- */
+function mockWindows(durationS, seed){
+  const n = Math.max(1, Math.floor(durationS / CONFIG.WINDOW_S)), r = rng(seed), out = [];
+  const pool = ["Interjection","Interjection","Interjection","SoundRep","SoundRep","Block","Block","WordRep","WordRep","Prolongation","Prolongation"];
+  let i = 0;
+  while(i < n){
+    const flag = r() < 0.085; const len = flag ? 1 + Math.floor(r()*3) : 1;
+    const type = flag ? pool[Math.floor(r()*pool.length)] : "Fluent";
+    for(let k=0;k<len && i<n;k++,i++){
+      const top = 0.5 + r()*0.42, rest = TYPES.map(()=>r()), sum = rest.reduce((a,b)=>a+b,0);
+      const probs = rest.map(v => v/sum*(1-top)); probs[IDX[type]] = top;
+      out.push({start:i*CONFIG.WINDOW_S, probs});
+    }
+  }
+  return out;
+}
+async function toWav16k(blob){
+  // decode whatever the browser recorded (or the user uploaded), resample to 16 kHz mono, write a WAV file
+  const ctx = new (window.AudioContext||window.webkitAudioContext)();
+  const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+  const off = new OfflineAudioContext(1, Math.ceil(buf.duration*16000), 16000);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const pcm = (await off.startRendering()).getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + pcm.length*2)), w=(o,t)=>[...t].forEach((c,i)=>out.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF"); out.setUint32(4,36+pcm.length*2,true); w(8,"WAVEfmt "); out.setUint32(16,16,true); out.setUint16(20,1,true); out.setUint16(22,1,true);
+  out.setUint32(24,16000,true); out.setUint32(28,32000,true); out.setUint16(32,2,true); out.setUint16(34,16,true); w(36,"data"); out.setUint32(40,pcm.length*2,true);
+  for(let i=0;i<pcm.length;i++) out.setInt16(44+i*2, Math.max(-1,Math.min(1,pcm[i]))*32767, true);
+  return new Blob([out],{type:"audio/wav"});
+}
+async function analyze(blob, duration, onProgress){
+  if(CONFIG.USE_MOCK || !blob){
+    const w = mockWindows(duration, Math.floor(duration*7)+11);
+    for(let i=0;i<=w.length;i+=Math.max(1,Math.ceil(w.length/40))){ onProgress(Math.min(i,w.length), w.length); await new Promise(r=>setTimeout(r,70)); }
+    onProgress(w.length, w.length);
+    return { duration_s: duration, windows: w };
+  }
+  const n = Math.max(1, Math.floor(duration/CONFIG.WINDOW_S));
+  onProgress(-1, n);                                   // -1 = "working, no exact progress"
+  const wav = await toWav16k(blob);
+  const fd = new FormData(); fd.append("audio", wav, "session.wav");
+  const res = await fetch(CONFIG.API_URL, { method:"POST", body: fd });
+  if(!res.ok){ let m=""; try{ m=(await res.json()).detail||""; }catch(e){} throw new Error(m || "The analysis service returned an error ("+res.status+")."); }
+  return await res.json();
+}
+function summarise(data){
+  const w = data.windows.map(x => { const top = x.probs.indexOf(Math.max(...x.probs)); return { start:x.start, top, p:x.probs[top], probs:x.probs }; });
+  const counts = TYPES.map(()=>0); w.forEach(x=>counts[x.top]++);
+  const flagged = w.filter(x=>x.top!==FLUENT).length;
+  let most = null, mc = 0; TYPES.forEach((t,i)=>{ if(i!==FLUENT && counts[i]>mc){ mc=counts[i]; most=i; } });
+  // runs of consecutive flagged pieces = "moments to review"
+  const moments = []; let run = null;
+  w.forEach(x=>{
+    if(x.top!==FLUENT){ if(!run){ run={start:x.start,end:x.start+CONFIG.WINDOW_S,types:[x.top],p:x.p}; } else { run.end=x.start+CONFIG.WINDOW_S; run.types.push(x.top); run.p=Math.max(run.p,x.p);} }
+    else if(run){ moments.push(run); run=null; }
+  }); if(run) moments.push(run);
+  moments.sort((a,b)=>(b.end-b.start)-(a.end-a.start) || b.p-a.p);
+  return { w, counts, flagged, most, moments: moments.slice(0,5), duration: data.duration_s };
+}
+
+/* ---------- views ---------- */
+function header(){
+  return `<div class="wrap hdr">
+    <a class="logo" href="#/" aria-label="Evenly home">${wordmark()}evenly</a>
+    <nav class="nav" aria-label="Main"><a class="link" href="#/#how">How it works</a><a class="link" href="#/history">Past sessions</a>
+    <a class="btn small" href="#/record">Start a session</a></nav></div>`;
+}
+function wordmark(){ return `<svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><g fill="#0f4c66"><rect x="1" y="9" width="3" height="4" rx="1.5"/><rect x="7" y="5" width="3" height="12" rx="1.5"/><rect x="13" y="1" width="3" height="20" rx="1.5"/><rect x="19" y="5" width="3" height="12" rx="1.5"/><rect x="25" y="8" width="3" height="6" rx="1.5"/><rect x="31" y="10" width="2.5" height="2" rx="1"/></g></svg>`; }
+function footer(){ return `<footer class="foot"><div class="wrap">Evenly is a course project. It was trained on SEP-28k, a public set of podcast clips, and its results are estimates. It does not replace a speech-language pathologist.</div></footer>`; }
+
+function heroSVG(){
+  // speech waveform: one repeated-sound moment is highlighted
+  let bars = "", x = 10;
+  for(let i=0;i<58;i++){
+    const env = 0.35+0.65*Math.abs(Math.sin(i*0.31)*Math.cos(i*0.113+1));
+    let h = 14 + env*92, col = "#0f4c66";
+    if(i>=24 && i<=33){ h = (i%3===0) ? 18 : 74; col = "#d9705b"; }
+    bars += `<rect class="bar" style="animation-delay:${(i*22)}ms" x="${x}" y="${130-h/2}" width="5" height="${h}" rx="2.5" fill="${col}"/>`;
+    x += 9.3;
+  }
+  return `<svg viewBox="0 0 560 260" role="img" aria-label="A speech waveform with one repeated sound highlighted in coral"><rect x="228" y="22" width="96" height="216" rx="14" fill="#f7d9cf" opacity=".7"/>${bars}</svg>`;
+}
+function stepIcon(kind){
+  const c = {rec:`<circle cx="42" cy="42" r="30" fill="#e9f2d2"/><rect x="34" y="20" width="16" height="30" rx="8" fill="#0f4c66"/><path d="M26 42c0 9 7 15 16 15s16-6 16-15M42 57v9" stroke="#0f4c66" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
+    review:`<circle cx="42" cy="42" r="30" fill="#fdf1e7"/><g fill="#d9705b"><rect x="20" y="36" width="4" height="12" rx="2"/><rect x="28" y="30" width="4" height="24" rx="2"/></g><g fill="#0f4c66"><rect x="36" y="26" width="4" height="32" rx="2"/><rect x="44" y="34" width="4" height="16" rx="2"/><rect x="52" y="38" width="4" height="8" rx="2"/></g>`,
+    plan:`<circle cx="42" cy="42" r="30" fill="#cfe3ec"/><rect x="26" y="22" width="32" height="40" rx="5" fill="#fff" stroke="#0f4c66" stroke-width="3"/><path d="M33 34h18M33 42h18M33 50h10" stroke="#0f4c66" stroke-width="3" stroke-linecap="round"/>`};
+  return `<svg viewBox="0 0 84 84" aria-hidden="true">${c[kind]}</svg>`;
+}
+function landing(){
+  const defs = TYPES.filter(t=>t.what).map(t=>`<details><summary><span class="dot" style="background:${t.hex}"></span>${t.label}</summary><p>${t.what}</p></details>`).join("");
+  return `<section class="hero">${header()}<div class="wrap hero-grid">
+    <div><h1>Hear your speech patterns, clearly.</h1>
+    <p class="lead">Talk for about five minutes. Evenly listens in short pieces and shows where stuttering patterns appear, and which kind they are.</p>
+    <div class="actions"><a class="btn" href="#/record">Start a session</a><a class="btn ghost" href="#/results?example=1">See an example report</a></div></div>
+    <div class="scene">${heroSVG()}<div class="bubble b1">A repeated sound, found and marked</div></div></div></section>
+  <section class="section" id="how"><div class="wrap"><h2>How it works</h2><div class="cards">
+    <div class="card">${stepIcon("rec")}<h3>Record yourself talking</h3><p>Describe your day, a trip or a favourite recipe. Five minutes in a quiet room is enough. You can also upload a recording you already have.</p></div>
+    <div class="card">${stepIcon("review")}<h3>See what was found</h3><p>Your session is split into three-second pieces. Each piece is checked for five kinds of stuttering, and you can replay any moment.</p></div>
+    <div class="card">${stepIcon("plan")}<h3>Practise and share</h3><p>Get general practice ideas for your most common pattern, track sessions over time and prepare a summary for your speech therapist.</p></div></div></div></section>
+  <section class="section expect"><div class="wrap expect-grid"><div><h2>Five patterns, in plain words</h2>${defs}</div>
+    <div class="preview"><div class="bubble">Most of this session sounded smooth.</div>${miniTimeline()}<p class="muted" style="margin-top:14px;font-size:.92rem">Every thin bar is a three-second piece of your recording. Colours show the pattern found.</p></div></div></section>
+  <section class="section"><div class="wrap honest"><h2>What Evenly can and can’t tell you</h2>
+    <p>It is good at spotting where something unusual happened, and it will miss some moments and mark others by mistake. It reads three seconds at a time, so it cannot judge how you feel about your speech or how stuttering affects your day.</p>
+    <p>Use it to notice trends and bring examples to your therapist. Please don’t use it to diagnose yourself or anyone else.</p></div></section>${footer()}`;
+}
+function miniTimeline(){
+  const w = mockWindows(240, 5); return `<div class="timeline" aria-hidden="true">${w.map(x=>{const t=x.probs.indexOf(Math.max(...x.probs));return `<span class="seg" style="background:${TYPES[t].color}"></span>`}).join("")}</div>`;
+}
+
+const PROMPTS = ["Describe your morning, from waking up to leaving the house.","Explain how to cook a meal you know well, step by step.","Tell the story of a trip or a day out you remember.","Describe your best friend and how you met.","Explain your job or studies to someone who has never heard of them."];
+let promptI = 0, rec = null;
+
+function recordView(){
+  return `<section class="page-top">${header()}<div class="wrap page"><h1>Start a session</h1>
+    <p class="muted" style="max-width:56ch">Talk naturally for about five minutes. Don’t try to speak differently, because the report is most useful when it hears your usual speech.</p>
+    <div class="two"><div class="panel"><h3>Something to talk about</h3><p class="prompt" id="prompt">${PROMPTS[promptI]}</p>
+      <button class="btn ghost small" id="newPrompt">Another idea</button>
+      <ul class="tips"><li>Sit in a quiet room and keep the phone or microphone about an arm’s length away.</li><li>Keep going if you stumble. Short pauses are fine.</li><li>You can stop at any time. About five minutes gives the clearest picture.</li></ul></div>
+    <div class="panel rec" id="recPanel"></div></div></div></section>${footer()}`;
+}
+function recPanelHTML(state, msg){
+  if(state==="review"){
+    return `<h3>Your recording</h3><p class="muted">${fmt(S.duration)} recorded, about ${Math.max(1,Math.floor(S.duration/3))} pieces to check.</p>
+      ${S.url?`<audio controls src="${S.url}"></audio>`:""}
+      <div class="row"><button class="btn ghost" id="again">Record again</button><button class="btn" id="analyse">Analyse my speech</button></div>`;
+  }
+  const on = state==="rec";
+  return `${msg?`<div class="err" role="alert">${msg}</div>`:""}
+    <canvas class="wave" id="wave" width="600" height="110" aria-hidden="true"></canvas>
+    <div class="timer" id="timer" aria-live="off">0:00</div><div class="muted" style="font-size:.9rem">goal: about 5:00</div>
+    <div class="target" aria-hidden="true"><i id="tbar"></i></div>
+    ${on?"":`<label class="consent"><input type="checkbox" id="consent"><span>I agree to my recording being analysed. ${CONFIG.USE_MOCK?"In this demo it never leaves your browser.":"It is analysed by the server running on your own computer."}</span></label>`}
+    <button class="recbtn ${on?"on":""}" id="recbtn" aria-label="${on?"Stop recording":"Start recording"}"><span class="ico"></span></button>
+    <div class="alt">${on?"Recording. Press the button to stop.":`Or <label style="color:var(--brand);text-decoration:underline;cursor:pointer">upload an audio file<input type="file" id="file" accept="audio/*" class="sr"></label> · <button id="sample">use a sample session</button>`}</div>`;
+}
+function bindRecord(){
+  const panel = $("#recPanel"); if(!panel) return;
+  $("#newPrompt").onclick = ()=>{ promptI=(promptI+1)%PROMPTS.length; $("#prompt").textContent=PROMPTS[promptI]; };
+  const show = (state,msg)=>{ panel.innerHTML = recPanelHTML(state,msg); bind(); };
+  function bind(){
+    const rb=$("#recbtn"), c=$("#consent"), sample=$("#sample"), file=$("#file"), again=$("#again"), an=$("#analyse");
+    if(rb) rb.onclick = ()=> rec ? stopRec() : startRec(c);
+    if(sample) sample.onclick = ()=>{ S.blob=null; S.url=null; S.duration=CONFIG.TARGET_S; S.isExample=true; location.hash="#/analyzing"; };
+    if(file) file.onchange = e=>{ const f=e.target.files[0]; if(!f) return; if(!$("#consent")?.checked){ show("idle","Please tick the consent box first."); return; }
+      const url=URL.createObjectURL(f), a=new Audio(url); a.onloadedmetadata=()=>{ S.blob=f; S.url=url; S.duration=a.duration||60; S.isExample=false; show("review"); };
+      a.onerror=()=>show("idle","That file could not be read as audio. Try a .wav, .mp3 or .m4a file."); };
+    if(again) again.onclick = ()=>show("idle");
+    if(an) an.onclick = ()=>{ location.hash="#/analyzing"; };
+    drawIdle();
+  }
+  async function startRec(c){
+    if(!c || !c.checked){ show("idle","Please tick the consent box first."); return; }
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      const mr = new MediaRecorder(stream), chunks=[]; const t0=performance.now();
+      const ac = new (window.AudioContext||window.webkitAudioContext)(), an=ac.createAnalyser(); an.fftSize=1024; ac.createMediaStreamSource(stream).connect(an);
+      const buf = new Uint8Array(an.fftSize), hist=[]; let raf;
+      rec = { mr, stream, ac, stop(){ mr.stop(); } };
+      mr.ondataavailable = e=>chunks.push(e.data);
+      mr.onstop = ()=>{ cancelAnimationFrame(raf); stream.getTracks().forEach(t=>t.stop()); ac.close(); const dur=(performance.now()-t0)/1000;
+        S.blob=new Blob(chunks,{type:mr.mimeType}); S.url=URL.createObjectURL(S.blob); S.duration=dur; S.isExample=false; rec=null;
+        if(dur<9){ show("idle","That was very short. Record at least 10 seconds so there is something to analyse."); } else show("review"); };
+      mr.start(); show("rec");
+      const cv=$("#wave"), ctx=cv.getContext("2d"), tm=$("#timer"), tb=$("#tbar");
+      (function loop(){ an.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128)); hist.push(m/128); if(hist.length>100) hist.shift();
+        ctx.clearRect(0,0,600,110); ctx.fillStyle="#0f4c66"; hist.forEach((v,i)=>{ const h=Math.max(4,v*100); ctx.beginPath(); ctx.roundRect(i*6+4,55-h/2,3.6,h,2); ctx.fill(); });
+        const s=(performance.now()-t0)/1000; tm.textContent=fmt(s); tb.style.width=Math.min(100,s/CONFIG.TARGET_S*100)+"%";
+        if(s>600){ stopRec(); return; } raf=requestAnimationFrame(loop); })();
+    }catch(err){ show("idle","The microphone is blocked or missing. Allow access from the address bar, or upload an audio file instead."); }
+  }
+  function stopRec(){ if(rec) rec.stop(); }
+  function drawIdle(){ const cv=$("#wave"); if(!cv||rec) return; const ctx=cv.getContext("2d"); ctx.fillStyle="#b9cdc4"; for(let i=0;i<100;i++){ ctx.beginPath(); ctx.roundRect(i*6+4,53,3.6,4,2); ctx.fill(); } }
+  show("idle");
+}
+
+function analyzingView(){
+  return `<section class="page-top">${header()}<div class="wrap page"><div class="center"><h1>Listening to your session</h1>
+    <p class="muted">Your recording is checked one three-second piece at a time.</p>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="pbar"><i id="pfill"></i></div>
+    <p id="ptext" aria-live="polite">Getting ready…</p><p style="margin-top:26px"><a href="#/record" class="btn ghost small">Cancel</a></p></div></div></section>`;
+}
+async function runAnalysis(){
+  try{
+    let creep; const data = await analyze(S.blob, S.duration, (i,n)=>{ const f=$("#pfill"); if(!f) return;
+      if(i<0){ let p=4; f.style.width=p+"%"; $("#ptext").textContent=`Analysing about ${n} pieces. This can take a minute or two.`; creep=setInterval(()=>{ p+=(92-p)*0.04; f.style.width=p+"%"; },700); return; }
+      f.style.width=(i/n*100)+"%"; $("#ptext").textContent = i>=n ? "Putting your report together…" : `Listening to piece ${Math.max(1,i)} of ${n}`; });
+    clearInterval(creep);
+    S.result = summarise(data); S.isExample = !S.blob;
+    if(!S.isExample){ S.sessions.push({date:new Date().toLocaleDateString("en",{month:"short",day:"numeric"}), t:Date.now(), flagged:S.result.flagged, n:S.result.w.length}); save("evenly.sessions",S.sessions); }
+    if(location.hash.startsWith("#/analyzing")) location.hash="#/results";
+  }catch(e){ const c=document.querySelector(".center"); if(c) c.innerHTML=`<h1>That didn’t work</h1><div class="err" role="alert">${e.message} Check that the analysis service is running, then try again.</div><a class="btn" href="#/record">Back to recording</a>`; }
+}
+
+function resultsView(){
+  const R = S.result, n=R.w.length, pct=Math.round(R.flagged/n*100);
+  const most = R.most===null ? "None found" : TYPES[R.most].label;
+  const legend = TYPES.map((t,i)=>`<span><i style="background:${t.color}"></i>${t.label}${i===FLUENT?"":` (${R.counts[i]})`}</span>`).join("");
+  const rows = TYPES.map((t,i)=>({t,i,c:R.counts[i]})).filter(x=>x.i!==FLUENT).sort((a,b)=>b.c-a.c).map(x=>
+    `<div class="brow"><span><span class="chip" style="background:none;padding:0"><i style="background:${x.t.color}"></i>${x.t.label}</span></span><div class="btrack"><i style="width:${R.flagged?x.c/R.flagged*100:0}%;background:${x.t.color}"></i></div><span class="muted">${x.c} pieces</span></div>`).join("");
+  const canPlay = !!S.url;
+  const moments = R.moments.length ? R.moments.map(m=>{ const top=mode(m.types); return `<li><span class="chip"><i style="background:${TYPES[top].color}"></i>${TYPES[top].label}</span><span>${fmt(m.start)} to ${fmt(m.end)}</span>${canPlay?`<span style="margin-left:auto"><button class="btn ghost small" data-play="${m.start}" data-len="${m.end-m.start}">Play</button></span>`:""}</li>`; }).join("") : `<li class="muted">No moments were flagged in this session.</li>`;
+  const focus = R.most===null?null:TYPES[R.most];
+  return `<section class="page-top">${header()}<div class="wrap page">
+    ${S.isExample?`<span class="demo-flag">Example report with sample data</span>`:""}
+    <h1>Your session report</h1><p class="muted">${fmt(R.duration)} of speech, checked in ${n} pieces of ${CONFIG.WINDOW_S} seconds.</p>
+    <div class="summary"><div class="stat"><span>Pieces with a pattern</span><b>${R.flagged} of ${n}</b><span>${pct}% of the session</span></div>
+      <div class="stat"><span>Most common pattern</span><b>${most}</b><span>${R.most===null?"Nothing stood out":R.counts[R.most]+" pieces"}</span></div>
+      <div class="stat"><span>Compared with your last session</span><b>${compare(pct)}</b><span>${S.sessions.length>1?"Based on your saved sessions":"This is your first session"}</span></div></div>
+    <div class="panel"><h3>Where it happened</h3><p class="muted" style="font-size:.95rem">Each bar is one piece, from the start to the end of your recording. Faded bars are ones the model was less sure about. ${canPlay?"Select a bar to hear it.":""}</p>
+      <div class="timeline" id="tl">${R.w.map((x,i)=>`<button class="seg ${x.p<0.6?"low":""}" data-i="${i}" style="background:${TYPES[x.top].color}" aria-label="${fmt(x.start)}: ${TYPES[x.top].label}, ${Math.round(x.p*100)} percent sure"></button>`).join("")}</div>
+      <div class="axis"><span>0:00</span><span>${fmt(R.duration/2)}</span><span>${fmt(R.duration)}</span></div><div class="legend">${legend}</div></div>
+    <div class="grid2"><div class="panel"><h3>Patterns found</h3><div class="bars">${rows}</div></div>
+      <div class="panel"><h3>Moments to review</h3><p class="muted" style="font-size:.95rem">The longest stretches, which are a good place to start with your therapist.${canPlay?"":" Playback is available for real recordings."}</p><ul class="moments">${moments}</ul></div></div>
+    ${canPlay?`<audio id="player" src="${S.url}" preload="auto" class="sr"></audio>`:""}
+    <div class="grid2"><div class="practice"><h3>${focus?`Practice ideas for ${focus.label.toLowerCase()}`:"Keep it up"}</h3>
+      ${focus?focus.tips.map(t=>`<p>${t}</p>`).join(""):`<p>No patterns were flagged. Keep recording now and then to see how things change.</p>`}
+      <p style="margin-top:16px"><b>These are general techniques that speech therapists commonly teach.</b> Your therapist can tailor them to you.</p></div>
+      <div class="panel"><h3>Share with your speech therapist</h3><p class="muted" style="font-size:.95rem">Send this report so you can go through it together before your next appointment.</p>
+        <div class="share"><input type="email" id="tmail" placeholder="therapist@clinic.com" aria-label="Therapist email"><button class="btn" id="shareBtn">Send report</button></div></div></div>
+    <div class="row" style="justify-content:flex-start;margin-top:30px"><a class="btn" href="#/record">New session</a><a class="btn ghost" href="#/history">Past sessions</a></div>
+    <p class="small-print">These results are estimates from a model that reads three seconds at a time. It will miss some moments and mark others by mistake, and it can’t see how stuttering affects you. It is not a diagnosis. Please talk to a speech-language pathologist about any concerns.</p></div></section>${footer()}`;
+}
+function mode(a){ const c={}; a.forEach(x=>c[x]=(c[x]||0)+1); return +Object.keys(c).sort((x,y)=>c[y]-c[x])[0]; }
+function compare(pct){ const prev=S.sessions.filter(s=>s.n); const last = S.isExample? prev[prev.length-1] : prev[prev.length-2]; if(!last) return "n/a"; const d=pct-Math.round(last.flagged/last.n*100); return d===0?"No change":(d<0?`${Math.abs(d)} points lower`:`${d} points higher`); }
+function bindResults(){
+  const tip=$("#tip"), tl=$("#tl"); if(!tl) return; const R=S.result;
+  tl.querySelectorAll(".seg").forEach(b=>{
+    const show=e=>{ const x=R.w[+b.dataset.i], r=b.getBoundingClientRect(); tip.textContent=`${fmt(x.start)} · ${TYPES[x.top].label} · ${Math.round(x.p*100)}% sure`; tip.style.left=(r.left+r.width/2)+"px"; tip.style.top=r.top+"px"; tip.hidden=false; };
+    b.onmouseenter=show; b.onfocus=show; b.onmouseleave=b.onblur=()=>tip.hidden=true;
+    b.onclick=()=>playAt(R.w[+b.dataset.i].start, CONFIG.WINDOW_S);
+  });
+  document.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>playAt(+b.dataset.play,+b.dataset.len));
+  $("#shareBtn").onclick=()=>{ const v=$("#tmail").value.trim(); if(!/^\S+@\S+\.\S+$/.test(v)){ toast("Enter your therapist’s email address first."); return; } toast("Demo only: sending to a therapist is not connected yet."); };
+}
+function playAt(start,len){ const p=$("#player"); if(!p){ toast("Playback needs a real recording."); return; } p.currentTime=start; p.play(); clearTimeout(playAt.t); playAt.t=setTimeout(()=>p.pause(),len*1000); }
+
+function sessLabel(x, long){
+  if(!x.t) return x.date;
+  const d=new Date(x.t);
+  return d.toLocaleString("en",long?{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}:{month:"short",day:"numeric"});
+}
+function historyView(){
+  const all=S.sessions.slice(-12), W=700,H=270,pl=46,pr=26,pt=20,pb=52;
+  const vals=all.map(x=>Math.round(x.flagged/x.n*100));
+  const ymax=Math.max(40, Math.ceil(Math.max(...vals)/10)*10), step=ymax<=50?10:20;
+  const ticks=[]; for(let g=0; g<=ymax; g+=step) ticks.push(g);
+  const X=i=>pl+(all.length>1?i/(all.length-1):0.5)*(W-pl-pr), Y=v=>H-pb-v/ymax*(H-pt-pb);
+  const pts=all.map((x,i)=>({x:X(i),y:Y(vals[i]),v:vals[i],i}));
+  const area=pts.length>1?`${pts[0].x},${Y(0)} ${pts.map(p=>`${p.x},${p.y}`).join(" ")} ${pts[pts.length-1].x},${Y(0)}`:"";
+  const every=Math.ceil(all.length/7);
+  return `<section class="page-top">${header()}<div class="wrap page"><h1>Past sessions</h1><p class="muted" style="max-width:62ch">The share of pieces where a pattern was found, session by session. Lower is not always “better”: topic, tiredness, stress and recording quality all change the result. Hover or tap a point for details.</p>
+    <div class="panel" style="margin-top:30px"><svg id="hchart" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;overflow:visible" role="img" aria-label="Share of pieces with a pattern, by session">
+      ${ticks.map(g=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(g)}" y2="${Y(g)}" stroke="#dbe5df"/><text x="${pl-8}" y="${Y(g)+4}" font-size="11" text-anchor="end" fill="#456372">${g}%</text>`).join("")}
+      ${area?`<polygon points="${area}" fill="#0f4c66" opacity=".07"/>`:""}
+      <polyline points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}" fill="none" stroke="#0f4c66" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${pts.map(p=>`<g class="pt" data-i="${p.i}" tabindex="0" style="cursor:pointer" aria-label="${sessLabel(all[p.i],true)}: ${p.v}% of pieces with a pattern"><circle cx="${p.x}" cy="${p.y}" r="16" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#fff" stroke="#0f4c66" stroke-width="2.5"/></g>`).join("")}
+      ${pts.map(p=>(p.i%every===0||p.i===pts.length-1)?`<text x="${p.x}" y="${H-pb+20}" font-size="11" text-anchor="middle" fill="#456372">${sessLabel(all[p.i],false)}</text>${all[p.i].t?`<text x="${p.x}" y="${H-pb+34}" font-size="10" text-anchor="middle" fill="#7a909b">${new Date(all[p.i].t).toLocaleTimeString("en",{hour:"numeric",minute:"2-digit"})}</text>`:""}`:"").join("")}</svg></div>
+    <div class="panel" style="margin-top:22px">${S.sessions.slice().reverse().map(x=>`<div class="sess"><span><b>${sessLabel(x,true)}</b><br><span class="muted" style="font-size:.92rem">${x.n} pieces checked</span></span><span>${x.flagged} with a pattern (${Math.round(x.flagged/x.n*100)}%)</span></div>`).join("")}</div>
+    <p class="small-print">The first five sessions are sample data. Sessions you record are saved in this browser only. The model was trained on podcast speech, so a different microphone or room can raise the share of flagged pieces.</p></div></section>${footer()}`;
+}
+function bindHistory(){
+  const tip=$("#tip"), all=S.sessions.slice(-12);
+  document.querySelectorAll("#hchart .pt").forEach(g=>{
+    const show=()=>{ const x=all[+g.dataset.i], r=g.querySelectorAll("circle")[1].getBoundingClientRect();
+      tip.textContent=`${sessLabel(x,true)} · ${Math.round(x.flagged/x.n*100)}% (${x.flagged} of ${x.n} pieces)`; tip.style.left=(r.left+r.width/2)+"px"; tip.style.top=r.top+"px"; tip.hidden=false; };
+    g.onmouseenter=show; g.onfocus=show; g.onclick=show; g.onmouseleave=g.onblur=()=>tip.hidden=true;
+  });
+}
+
+/* ---------- router ---------- */
+function route(){
+  const full = location.hash || "#/"; const [path,query] = full.split("?");
+  if(path.startsWith("#/#")){ location.hash="#/"; setTimeout(()=>document.getElementById("how")?.scrollIntoView(),50); return; }
+  if(rec && path!=="#/record"){ try{ rec.stop(); }catch(e){} }
+  const app=$("#app");
+  window.scrollTo(0,0);
+  if(path==="#/record"){ app.innerHTML=recordView(); bindRecord(); }
+  else if(path==="#/analyzing"){ if(!S.duration){ location.hash="#/record"; return; } app.innerHTML=analyzingView(); runAnalysis(); }
+  else if(path==="#/results"){
+    if(query==="example=1" || !S.result){ S.isExample=true; S.url=null; S.blob=null; S.result=summarise({duration_s:CONFIG.TARGET_S,windows:mockWindows(CONFIG.TARGET_S,3)}); }
+    app.innerHTML=resultsView(); bindResults(); }
+  else if(path==="#/history"){ app.innerHTML=historyView(); bindHistory(); }
+  else { app.innerHTML=landing(); }
+  document.title = "Evenly: understand your stuttering patterns";
+}
+addEventListener("hashchange",route);
+// use the real backend when it is running, otherwise fall back to mock data
+fetch(CONFIG.API_URL.replace("analyze","health")).then(r=>r.json()).then(h=>{ CONFIG.USE_MOCK = false; }).catch(()=>{ CONFIG.USE_MOCK = true; }).finally(route);
+</script>
+</body>
+</html>
